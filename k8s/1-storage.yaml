@@ -1,0 +1,30 @@
+# PersistentVolume: the actual storage, a folder on the Minikube node
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: build-predictor-pv
+spec:
+  storageClassName: manual
+  capacity:
+    storage: 500Mi
+  accessModes:
+    - ReadWriteOnce
+  # Keep the files even if the claim is deleted
+  persistentVolumeReclaimPolicy: Retain
+  hostPath:
+    path: /data/build-predictor
+    type: DirectoryOrCreate
+---
+# PersistentVolumeClaim: the application's request for that storage
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: build-predictor-pvc
+spec:
+  storageClassName: manual
+  volumeName: build-predictor-pv
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 500Mi

@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: build-predictor
+  labels:
+    app: build-predictor
+spec:
+  # Two pods, so one can answer while the other restarts
+  replicas: 2
+  selector:
+    matchLabels:
+      app: build-predictor
+  template:
+    metadata:
+      labels:
+        app: build-predictor
+    spec:
+      # Runs before the application. The volume starts empty and hides the files
+      # that the image has in /input/data, so copy the test data into it.
+      initContainers:
+        - name: prepare-storage
+          image: build-predictor:1.0
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - |
+              mkdir -p /storage/input /storage/output
+              cp -n /input/data/*.csv /storage/input/
+              chown -R 10001 /storage
+          # A new hostPath folder belongs to root, so only this step runs as root
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: storage
+              mountPath: /storage
+      containers:
+        - name: build-predictor
+          image: build-predictor:1.0
+          # Use the image loaded into Minikube instead of downloading it
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+          volumeMounts:
+            # Input: the test data and a log of every request
+            - name: storage
+              mountPath: /input/data
+              subPath: input
+            # Output: predictions.csv and alerts.csv
+            - name: storage
+              mountPath: /output
+              subPath: output
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 60
+            periodSeconds: 15
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 384Mi
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: build-predictor-pvc

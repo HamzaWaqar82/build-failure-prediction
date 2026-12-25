@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Build failure prediction</title>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; color: #1c2733; max-width: 900px; margin: 24px auto; padding: 0 24px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
+    th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #dde4ea; }
+    .failure { color: #b3261e; font-weight: 600; }
+    .success { color: #1b7a3d; font-weight: 600; }
+    footer { color: #53636f; }
+  </style>
+</head>
+<body>
+  <h1>CI/CD build failure prediction</h1>
+  <p id="summary">{{ total }} builds checked: {{ failures }} likely to fail, {{ total - failures }} likely to succeed.</p>
+  <table>
+    <tr><th>Build</th><th>Changed files</th><th>Duration (s)</th><th>Test failures</th><th>Dependency changes</th><th>Build errors</th><th>Chance of failure</th><th>Prediction</th></tr>
+    {% for r in rows %}
+    <tr><td>{{ r.build_id }}</td><td>{{ r.changed_files }}</td><td>{{ r.build_duration }}</td><td>{{ r.previous_test_failures }}</td><td>{{ r.dependency_changes }}</td><td>{{ r.previous_build_errors }}</td><td>{{ "%.0f"|format(r.failure_probability * 100) }}%</td><td class="{{ r.prediction }}">{{ r.prediction }}</td></tr>
+    {% endfor %}
+  </table>
+  <h2>Latest alerts from requests</h2>
+  <table>
+    <tr><th>Time (UTC)</th><th>Build</th><th>Chance of failure</th></tr>
+    {% for a in alerts|reverse %}<tr><td>{{ a.time }}</td><td>{{ a.build_id }}</td><td>{{ "%.0f"|format(a.failure_probability * 100) }}%</td></tr>
+    {% else %}<tr><td colspan="3">No alerts yet</td></tr>{% endfor %}
+  </table>
+  <footer>Showing the first {{ rows|length }} of {{ total }} predictions. Answered by pod {{ pod }}.</footer>
+</body>
+</html>

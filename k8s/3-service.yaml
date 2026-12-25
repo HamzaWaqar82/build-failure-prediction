@@ -1,0 +1,14 @@
+# One stable address that spreads incoming requests over all ready pods.
+# NodePort also opens port 30095 on the Minikube node.
+apiVersion: v1
+kind: Service
+metadata:
+  name: build-predictor
+spec:
+  type: NodePort
+  selector:
+    app: build-predictor
+  ports:
+    - port: 80
+      targetPort: 5000
+      nodePort: 30095
